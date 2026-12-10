@@ -1,0 +1,87 @@
+# =====================================================================
+#  Villa Episkopos Seaside — server configuration (Apache / LiteSpeed)
+# =====================================================================
+Options -Indexes
+DirectoryIndex index.html
+ServerSignature Off
+
+# ---------------------------------------------------------------- force HTTPS
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # Block internal paths — these rules work whether the site is at the domain root
+  # or inside a subfolder (e.g. XAMPP htdocs/Public)
+  RewriteRule ^vendor(/|$) - [F,L]
+  RewriteRule ^php/(?!send\.php$). - [F,L]
+  RewriteRule (^|/)\.(?!well-known/) - [F,L]
+</IfModule>
+
+# ---------------------------------------------------------------- security headers
+<IfModule mod_headers.c>
+  # Browser must always use HTTPS for this site (1 year)
+  Header always set Strict-Transport-Security "max-age=31536000" "expr=%{HTTPS} == 'on'"
+  # Don't let other sites put these pages in a frame (clickjacking)
+  Header always set X-Frame-Options "SAMEORIGIN"
+  # Don't let the browser guess file types
+  Header always set X-Content-Type-Options "nosniff"
+  # Only send the domain (not full URLs) to other sites
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  # Turn off browser features the site never uses
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+  # Isolate the site's window from pop-ups/other sites
+  Header always set Cross-Origin-Opener-Policy "same-origin-allow-popups"
+  # Only allow scripts, styles, images etc. from this site and the services it really uses:
+  #   Cookiebot (cookie banner), Google Analytics, Google Fonts, OpenStreetMap tiles
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://consent.cookiebot.com https://consentcdn.cookiebot.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.tile.openstreetmap.org https://consent.cookiebot.com https://imgsct.cookiebot.com https://www.googletagmanager.com https://*.google-analytics.com https://*.g.doubleclick.net https://www.google.com; connect-src 'self' https://consent.cookiebot.com https://consentcdn.cookiebot.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net; frame-src https://consentcdn.cookiebot.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+  Header always unset X-Powered-By
+</IfModule>
+
+# ---------------------------------------------------------------- old page URLs -> new structure
+Redirect 301 /indexEN.html /en/
+Redirect 301 /VillaEpiskoposGR.html /villa.html
+Redirect 301 /VillaEpiskoposEN.html /en/villa.html
+Redirect 301 /BeachesGR.html /beaches.html
+Redirect 301 /BeachesEN.html /en/beaches.html
+Redirect 301 /LefkadaGR.html /lefkada.html
+Redirect 301 /LefkadaEN.html /en/lefkada.html
+Redirect 301 /CommunicationGR.html /contact.html
+Redirect 301 /CommunicationEN.html /en/contact.html
+Redirect 301 /ThankyouGR.html /thank-you.html
+Redirect 301 /ThankyouEN.html /en/thank-you.html
+Redirect 301 /PrivacyPolicyGR.html /privacy-policy.html
+Redirect 301 /PrivacyPolicyEN.html /en/privacy-policy.html
+Redirect 301 /CookiePolicyGR.html /cookie-policy.html
+Redirect 301 /CookiePolicyEN.html /en/cookie-policy.html
+
+# ---------------------------------------------------------------- lock down everything that isn't public
+# Composer / PHPMailer internals are never needed from the web
+RedirectMatch 403 ^/vendor(/|$)
+# In php/ only the contact-form handler is reachable (mail config, rate-limit data etc. are blocked)
+RedirectMatch 403 ^/php/(?!send\.php$).+
+# Hidden files and folders (.git, .env, .ratelimit, ...) — except .well-known (needed for SSL certificates)
+RedirectMatch 403 /\.(?!well-known/)
+# Config, backup and log files by extension
+<FilesMatch "^(composer\.(json|lock)|.*\.(md|log|ini|sh|bak|old|orig|sql|env|swp|dist|lock|zip|tar|gz|7z))$">
+  Require all denied
+</FilesMatch>
+# Only ONE PHP file may run from the web: the contact-form handler
+<FilesMatch "\.(php[0-9]?|phtml|phar|pht)$">
+  Require all denied
+</FilesMatch>
+<Files "send.php">
+  Require all granted
+</Files>
+
+# ---------------------------------------------------------------- caching of static files
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/webp "access plus 6 months"
+  ExpiresByType image/jpeg "access plus 6 months"
+  ExpiresByType image/png "access plus 6 months"
+  ExpiresByType image/svg+xml "access plus 6 months"
+  ExpiresByType text/css "access plus 1 month"
+  ExpiresByType application/javascript "access plus 1 month"
+</IfModule>

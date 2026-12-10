@@ -1,0 +1,8 @@
+{
+    "name": "episkopos/project",
+    "description": "PHPMailer setup",
+    "require": {
+        "phpmailer/phpmailer": "^6.10"
+    },
+    "license": "MIT"
+}
