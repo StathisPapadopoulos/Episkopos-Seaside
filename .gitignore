@@ -1,0 +1,23 @@
+# --- Secrets: never commit ------------------------------------------
+# Real Gmail SMTP settings (password). Use php/episkopos-mail-config.example.php as the template.
+php/episkopos-mail-config.php
+php/mail-config.php
+episkopos-mail-config.php
+.env
+*.env
+
+# --- Runtime data -----------------------------------------------------
+# Rate-limit files the contact form writes on the server
+php/.ratelimit/
+
+# --- Dependencies -------------------------------------------------------
+# PHPMailer etc. Reinstall with: composer install
+/vendor/
+
+# --- Editor / OS files -------------------------------------------------
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+*.log
